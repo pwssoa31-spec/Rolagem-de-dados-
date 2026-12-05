@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rolador de dados</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg:#f4effb; --surface:#ffffff; --ink:#241a3d; --muted:#6c5f8c; --line:#ddd2f0; --btn:#3a1f8a; --btnink:#fff;
+  --shadow:0 10px 30px rgba(58,31,138,.12);
+  --d4:#ef5350; --d6:#f59e0b; --d8:#10b981; --d10:#0ea5e9; --d12:#7c6cf0; --d20:#e0489f; --d100:#84b819;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#150f26; --surface:#211838; --ink:#f1ebff; --muted:#a699c7; --line:#36294f; --btn:#b9a6ff; --btnink:#1a1030;
+    --shadow:0 10px 30px rgba(0,0,0,.4);
+    --d4:#ff7b78; --d6:#ffc247; --d8:#3be0a6; --d10:#52c8ff; --d12:#9d90ff; --d20:#ff7ad0; --d100:#b6e34a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#150f26; --surface:#211838; --ink:#f1ebff; --muted:#a699c7; --line:#36294f; --btn:#b9a6ff; --btnink:#1a1030;
+  --shadow:0 10px 30px rgba(0,0,0,.4);
+  --d4:#ff7b78; --d6:#ffc247; --d8:#3be0a6; --d10:#52c8ff; --d12:#9d90ff; --d20:#ff7ad0; --d100:#b6e34a;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:760px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:clamp(2rem,7vw,3.2rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 24px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px}
+.type{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:16px;font:inherit;font-weight:600;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.type svg{width:44px;height:44px}
+.type:hover{transform:translateY(-2px)}
+.type[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.type:focus-visible,.go:focus-visible,.step button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:16px}
+.step{display:flex;align-items:center;gap:8px}
+.step label{color:var(--muted);font-size:.95rem;margin-right:2px}
+.step button{width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:1.2rem;font-weight:600;cursor:pointer}
+.step output{min-width:2.4ch;text-align:center;font-weight:800;font-size:1.2rem}
+.go{width:100%;margin-top:18px;padding:16px;border:0;border-radius:16px;background:var(--btn);color:var(--btnink);font:inherit;font-size:1.25rem;font-weight:800;cursor:pointer;transition:transform .12s}
+.go:active{transform:scale(.98)}
+.tray{min-height:210px;margin-top:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;padding:24px 12px;border-radius:22px;border:2px dashed var(--line)}
+.empty{color:var(--muted);text-align:center;margin:0}
+.die{width:92px;height:92px;position:relative;filter:drop-shadow(0 8px 10px rgba(0,0,0,.22))}
+.die svg{width:100%;height:100%;overflow:visible}
+.die.rolling{animation:tumble .7s cubic-bezier(.3,.7,.4,1)}
+.die.big{width:116px;height:116px}
+@keyframes tumble{
+  0%{transform:translateY(-70px) rotate(-200deg) scale(.7);opacity:.2}
+  55%{transform:translateY(8px) rotate(30deg) scale(1.08);opacity:1}
+  75%{transform:translateY(-10px) rotate(-10deg)}
+  100%{transform:none}
+}
+.result{margin-top:18px;text-align:center}
+.total{font-size:clamp(3.4rem,16vw,5.6rem);font-weight:800;letter-spacing:-.04em;line-height:1}
+.detail{color:var(--muted);margin:6px 0 0;min-height:1.5em}
+.flag{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:99px;font-weight:600;background:var(--c,var(--btn));color:#1a1030}
+h2{font-size:1.1rem;margin:28px 0 10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+li b{font-size:1.1rem}
+li span{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.die.rolling{animation:none}.type,.go{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Rolador de dados</h1>
+  <p class="sub">Escolha o dado, a quantidade e role. Do d4 ao d100.</p>
+
+  <section class="panel" aria-label="Configuração">
+    <div class="types" id="types"></div>
+    <div class="row">
+      <div class="step"><label for="qv">Dados</label>
+        <button id="qm" aria-label="Menos um dado">−</button><output id="qv">1</output><button id="qp" aria-label="Mais um dado">+</button></div>
+      <div class="step"><label for="mv">Bônus</label>
+        <button id="mm" aria-label="Diminuir bônus">−</button><output id="mv">+0</output><button id="mp" aria-label="Aumentar bônus">+</button></div>
+    </div>
+    <button class="go" id="go">Rolar 1d20</button>
+  </section>
+
+  <div class="tray" id="tray" aria-live="polite"><p class="empty">Seus dados vão cair aqui.</p></div>
+
+  <div class="result">
+    <div class="total" id="total" aria-live="polite">–</div>
+    <p class="detail" id="detail"></p>
+    <div id="flag"></div>
+  </div>
+
+  <h2>Últimas rolagens</h2>
+  <ul id="hist"><li><span>Nada rolado ainda.</span></li></ul>
+</main>
+
+<script>
+const TYPES=[
+  {n:4,  poly:"50,8 94,86 6,86"},
+  {n:6,  poly:"16,16 84,16 84,84 16,84", rect:true},
+  {n:8,  poly:"50,5 93,50 50,95 7,50"},
+  {n:10, poly:"50,4 92,40 50,96 8,40"},
+  {n:12, poly:"50,5 94,38 77,89 23,89 6,38"},
+  {n:20, poly:"50,4 92,27 92,73 50,96 8,73 8,27"},
+  {n:100,poly:"50,4 92,40 50,96 8,40", label:"d%"}
+];
+let cur=TYPES[5], qty=1, mod=0, busy=false, hist=[];
+const $=id=>document.getElementById(id);
+const col=n=>`var(--d${n})`;
+
+function dieSVG(t,val,small){
+  const shape=t.rect
+    ? `<rect x="14" y="14" width="72" height="72" rx="16" fill="${col(t.n)}"/><rect x="22" y="22" width="56" height="56" rx="10" fill="#fff" opacity=".16"/>`
+    : `<polygon points="${t.poly}" fill="${col(t.n)}" stroke="${col(t.n)}" stroke-width="6" stroke-linejoin="round"/><polygon points="${t.poly}" fill="#fff" opacity=".16" transform="translate(50 52) scale(.62) translate(-50 -52)"/>`;
+  const txt=small?"":`<text x="50" y="${t.n===4?66:57}" text-anchor="middle" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="${String(val).length>2?26:34}" fill="#1a1030">${val}</text>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${shape}${txt}</svg>`;
+}
+
+function buildTypes(){
+  $("types").innerHTML=TYPES.map(t=>`<button class="type" style="--c:${col(t.n)}" data-n="${t.n}" aria-pressed="${t===cur}">${dieSVG(t,"",true)}<span>${t.label||"d"+t.n}</span></button>`).join("");
+  $("types").onclick=e=>{
+    const b=e.target.closest(".type"); if(!b) return;
+    cur=TYPES.find(t=>t.n==b.dataset.n); buildTypes(); label();
+  };
+}
+function label(){
+  $("go").textContent=`Rolar ${qty}d${cur.n}${mod?(mod>0?" + ":" − ")+Math.abs(mod):""}`;
+  $("qv").textContent=qty; $("mv").textContent=(mod>=0?"+":"−")+Math.abs(mod);
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+$("qm").onclick=()=>{qty=clamp(qty-1,1,8);label()};
+$("qp").onclick=()=>{qty=clamp(qty+1,1,8);label()};
+$("mm").onclick=()=>{mod=clamp(mod-1,-20,20);label()};
+$("mp").onclick=()=>{mod=clamp(mod+1,-20,20);label()};
+
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1};
+
+function roll(){
+  if(busy) return; busy=true;
+  const t=cur, vals=Array.from({length:qty},()=>rnd(t.n));
+  const tray=$("tray");
+  tray.innerHTML=vals.map(()=>`<div class="die rolling${qty<=2?" big":""}"></div>`).join("");
+  const els=[...tray.children];
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const ticks=still?0:8;
+  let i=0;
+  const draw=(final)=>els.forEach((el,k)=>{el.innerHTML=dieSVG(t,final?vals[k]:rnd(t.n))});
+  draw(false);
+  const iv=setInterval(()=>{
+    i++; if(i>=ticks){clearInterval(iv);finish()} else draw(false);
+  },85);
+  if(!ticks){clearInterval(iv);finish()}
+  function finish(){
+    draw(true);
+    const sum=vals.reduce((a,b)=>a+b,0), total=sum+mod;
+    $("total").textContent=total;
+    $("detail").textContent=(qty>1||mod?`${vals.join(" + ")}${mod?(mod>0?" + ":" − ")+Math.abs(mod):""}`:"");
+    let f="";
+    if(t.n===20&&qty===1){
+      if(vals[0]===20) f=`<span class="flag" style="--c:var(--d8)">Acerto crítico!</span>`;
+      if(vals[0]===1) f=`<span class="flag" style="--c:var(--d4)">Falha crítica</span>`;
+    }
+    $("flag").innerHTML=f;
+    hist.unshift({q:`${qty}d${t.n}${mod?(mod>0?"+":"−")+Math.abs(mod):""}`,v:vals.join(", "),total});
+    hist=hist.slice(0,8);
+    $("hist").innerHTML=hist.map(h=>`<li><span>${h.q} · ${h.v}</span><b>${h.total}</b></li>`).join("");
+    busy=false;
+  }
+}
+$("go").onclick=roll;
+buildTypes(); label();
+</script>
+</body>
+</html>
